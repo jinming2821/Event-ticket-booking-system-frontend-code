@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triple-T | Discovery & Control</title>
+    <style>
+        :root {
+            --primary: #E50914;
+            --bg-dark: #0a0a0a;
+            --card-bg: #181818;
+            --text-light: #ffffff;
+            --admin-accent: #28a745;
+            /* 修复：添加弹窗背景色变量，用于打孔效果 */
+            --modal-bg: #1f1f1f; 
+        }
+        body { font-family: 'Inter', sans-serif; margin: 0; background: var(--bg-dark); color: var(--text-light); overflow-x: hidden; }
+        
+        header { 
+            padding: 20px 50px; background: rgba(0,0,0,0.95); display: flex; 
+            justify-content: space-between; align-items: center; position: fixed; 
+            top: 0; width: 100%; box-sizing: border-box; z-index: 1000;
+            border-bottom: 1px solid #222;
+        }
+        .logo { font-size: 28px; font-weight: 900; color: var(--primary); letter-spacing: 4px; cursor: pointer; text-transform: uppercase; }
+        .logo span { color: white; }
+
+        /* --- 新增：订单详情弹窗样式 --- */
+        #orders-list .card { cursor: pointer; transition: 0.3s; }
+        #orders-list .card:hover { transform: translateY(-5px); border-color: var(--primary); }
+
+        /* --- 新增：Ticket ID 专属样式 --- */
+        .ticket-id-tag { 
+            background: #333; color: #ffc107; padding: 4px 8px; 
+            border-radius: 4px; font-family: monospace; font-size: 12px;
+            display: inline-block; margin-top: 5px; border: 1px solid #444;
+        }
+        /* --------------------------- */
+
+        #admin-add-fab {
+            display: none; position: fixed; bottom: 40px; right: 40px;
+            width: 65px; height: 65px; background: var(--admin-accent);
+            color: white; border-radius: 50%; border: none; font-size: 30px;
+            font-weight: bold; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 1500; transition: transform 0.3s; align-items: center; justify-content: center;
+        }
+        #admin-add-fab:hover { transform: scale(1.1); background: #218838; }
+
+        #page-home, #page-orders { padding-top: 80px; }
+
+        .carousel-container { position: relative; width: 100%; height: 60vh; background: #000; overflow: hidden; margin-bottom: 40px; }
+        .carousel-track { display: flex; height: 100%; transition: transform 0.8s ease; }
+        .slide { min-width: 100%; height: 100%; position: relative; display: flex; justify-content: center; align-items: center; }
+        .slide-bg { position: absolute; width: 100%; height: 100%; background-size: cover; background-position: center; filter: brightness(0.3); }
+        .slide-img { position: relative; z-index: 2; height: 80%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,1); cursor: pointer; }
+
+        .home-container { padding: 0 50px 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1400px; margin: 0 auto; }
+        .card { background: var(--card-bg); border-radius: 16px; overflow: hidden; transition: 0.3s; border: 1px solid #222; position: relative; }
+        .card:hover { transform: translateY(-5px); border-color: #444; }
+        .card img { width: 100%; height: 220px; object-fit: cover; cursor: pointer; }
+        .card-body { padding: 20px; }
+        
+        .admin-tool-overlay { 
+            position: absolute; top: 10px; right: 10px; display: none; 
+            flex-direction: column; gap: 5px; z-index: 5;
+        }
+        .btn-tool { padding: 8px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 11px; font-weight: bold; background: #dc3545; color: white; }
+
+        .card-artist { color: var(--primary); font-size: 13px; font-weight: bold; text-transform: uppercase; }
+        .card-title { margin: 10px 0; font-size: 1.15rem; height: 2.6em; overflow: hidden; color: white; line-height: 1.3; cursor: pointer; }
+        .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-view { padding: 10px; background: #333; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 11px; text-align: center; text-decoration: none; }
+        .btn-book { padding: 10px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 11px; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 2000; }
+        .modal-content { background: #1f1f1f; padding: 40px; border-radius: 20px; width: 380px; border: 1px solid #333; }
+        .modal-content input, .modal-content textarea { width: 100%; margin: 10px 0; padding: 15px; background: #2a2a2a; border: 1px solid #444; color: white; border-radius: 10px; box-sizing: border-box; font-family: inherit; }
+        
+        .nav-link { color: #aaa; text-decoration: none; margin-right: 20px; cursor: pointer; font-weight: bold; }
+        .nav-link:hover { color: white; }
+        .detail-content { 
+            background: var(--modal-bg); 
+            padding: 30px; 
+            border-radius: 20px; 
+            border: 1px solid #333;
+            width: 90%; 
+            max-width: 420px; 
+            height: 80vh; 
+            display: flex; 
+            flex-direction: column; 
+            box-sizing: border-box;
+            overflow: hidden; /* 防止内容溢出圆角 */
+        }
+        .detail-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #333; }
+        .detail-label { color: #888; font-size: 14px; }
+        .detail-val { font-weight: bold; color: white; }
+
+        .ticket-container { 
+            flex: 1; 
+            overflow-y: auto; 
+            margin: 15px 0; 
+            padding-right: 10px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px; 
+        }
+        
+        /* 票据卡片样式 */
+        .real-ticket { 
+            background: #fff; color: #1a1a1a; border-radius: 12px; position: relative; 
+            display: flex; flex-direction: column; flex-shrink: 0; /* 禁止被压缩 */
+            min-height: 180px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3); cursor: zoom-in; transition: 0.2s;
+            animation: fadeInTicket 0.4s ease forwards;
+        }
+        .real-ticket:hover { transform: scale(1.02); }
+
+        .ticket-cutout { position: absolute; width: 24px; height: 24px; background: var(--modal-bg); border-radius: 50%; top: 62%; z-index: 5; }
+        .cut-left { left: -12px; }
+        .cut-right { right: -12px; }
+
+        .ticket-header { background: var(--primary); color: white; padding: 15px 20px; border-radius: 12px 12px 0 0; }
+        .ticket-body { padding: 15px 20px; background: white; border-bottom: 2px dashed #e0e0e0; flex-grow: 1; }
+        .ticket-footer { padding: 15px 20px; background: #fafafa; border-radius: 0 0 12px 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+        
+        .barcode-area { width: 80px; height: 30px; background: repeating-linear-gradient(90deg, #333, #333 2px, #fff 2px, #fff 4px); opacity: 0.6; }
+        .ticket-id-display { font-family: 'Courier New', monospace; font-weight: 900; font-size: 14px; color: #000; letter-spacing: 1px; }
+
+        /* --- 6. 大票据 (QR码) 专有 --- */
+        #big-ticket-modal .modal-content { width: 90%; max-width: 500px; background: white; color: black; padding: 0; overflow: hidden; }
+        .ticket-photo { 
+    width: 220px; 
+    height: 220px; 
+    object-fit: cover; 
+    border: 8px solid white; 
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    border-radius: 4px;
+}
+
+        /* --- 7. 其他辅助 --- */
+        #admin-add-fab {
+            display: none; position: fixed; bottom: 40px; right: 40px;
+            width: 65px; height: 65px; background: var(--admin-accent);
+            color: white; border-radius: 50%; border: none; font-size: 30px;
+            font-weight: bold; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 1500; align-items: center; justify-content: center;
+        }
+        .admin-tool-overlay { position: absolute; top: 10px; right: 10px; display: none; flex-direction: column; gap: 5px; z-index: 5; }
+        .btn-tool { padding: 8px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 11px; font-weight: bold; background: #dc3545; color: white; }
+
+        /* 滚动条美化 */
+        .ticket-container::-webkit-scrollbar { width: 6px; }
+        .ticket-container::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+        .ticket-container::-webkit-scrollbar-track { background: #222; }
+
+        @keyframes fadeInTicket { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo" onclick="showPage('home')">Triple<span>T</span></div>
+    <div>
+        <span id="user-nav" style="display:none; margin-right:20px;">
+            <a class="nav-link" onclick="showPage('orders')">My Orders</a>
+        </span>
+        <span id="user-display" style="margin-right:20px; font-weight:bold; color:#aaa;">Guest</span>
+        <button id="login-btn">Login</button>
+    </div>
+</header>
+
+<button id="admin-add-fab" onclick="openAddModal()">+</button>
+
+<div id="page-home">
+    <div class="carousel-container">
+        <div class="carousel-track" id="carousel-track"></div>
+    </div>
+    <div class="home-container" id="concert-list">Loading events...</div>
+</div>
+
+<div id="page-orders" style="display:none; padding: 120px 50px;">
+    <h1 style="color:var(--primary); margin-bottom:40px;">My Purchase History</h1>
+    <div id="orders-list" class="home-container"></div>
+    <button class="btn-view" style="width:200px; margin-top:30px;" onclick="showPage('home')">Back to Concerts</button>
+</div>
+
+<!-- 详情弹窗 HTML -->
+<div class="modal" id="order-detail-modal">
+    <div class="modal-content detail-content">
+        <h2 style="color: var(--primary); margin-top: 0; flex-shrink: 0;">Order Receipt</h2>
+        <!-- 重点：这里增加 style，确保它占据剩余空间并隐藏溢出 -->
+        <div id="detail-receipt-body" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+            <!-- JS 填充内容 -->
+        </div>
+        <button onclick="closeModal('order-detail-modal')" style="flex-shrink: 0; background:white; color:black; width:100%; padding:15px; border:none; border-radius:10px; font-weight:bold; cursor:pointer; margin-top:10px;">CLOSE</button>
+    </div>
+</div>
+
+<div class="modal" id="big-ticket-modal" onclick="closeModal('big-ticket-modal')">
+    <div class="modal-content" onclick="event.stopPropagation()" style="background: white; color: black; padding: 0; overflow: hidden; border: none; width: 90%; max-width: 500px;">
+        <div id="big-ticket-body"></div> <!-- JS 会把图片和内容塞到这里 -->
+        <button onclick="closeModal('big-ticket-modal')" style="width:100%; padding:20px; border:none; background:#111; color:white; font-weight:bold; cursor:pointer;">TAP TO CLOSE</button>
+    </div>
+</div>
+
+<div class="modal" id="login-modal">
+    <div class="modal-content">
+        <h2 id="log-title">Sign In</h2>
+        <div id="login-fields">
+            <input id="log-user" placeholder="Username">
+            <input id="log-pass" type="password" placeholder="Password">
+            <button style="background:var(--primary); color:white; width:100%; padding:15px; border:none; border-radius:10px; font-weight:bold; cursor:pointer;" onclick="doLogin()">Login</button>
+            <p style="text-align:center; font-size:12px; color:#888;">Don't have an account? <a href="#" onclick="toggleAuth(true)" style="color:white;">Sign Up</a></p>
+        </div>
+        <div id="signup-fields" style="display:none;">
+            <input id="reg-name" placeholder="Username">
+            <input id="reg-email" placeholder="Email Address">
+            <input id="reg-pass" type="password" placeholder="Password">
+            <button style="background:var(--admin-accent); color:white; width:100%; padding:15px; border:none; border-radius:10px; font-weight:bold; cursor:pointer;" onclick="doSignup()">Register</button>
+            <p style="text-align:center; font-size:12px; color:#888;">Back to <a href="#" onclick="toggleAuth(false)" style="color:white;">Login</a></p>
+        </div>
+        <button onclick="closeModal('login-modal')" style="background:none; border:none; color:#888; width:100%; margin-top:15px; cursor:pointer;">Cancel</button>
+    </div>
+</div>
+
+<div class="modal" id="event-modal">
+    <div class="modal-content">
+        <h2 id="modal-title" style="text-align:center; margin-top:0; color:var(--admin-accent);">Add New Event</h2>
+        <input id="in-name" placeholder="Event Name">
+        <input id="in-artist" placeholder="Artist Name">
+        <input id="in-img" placeholder="Image URL">
+        <input id="in-venue" placeholder="Venue Location">
+        <textarea id="in-description" placeholder="Enter concert details..." rows="4"></textarea>
+        <input id="in-date" type="date">
+        <input id="in-seats" type="number" placeholder="Total Seats">
+        <label style="font-size: 11px; color: #888; display: block; margin-top: 5px;">Ticket Pricing (RM)</label>
+        <div class="price-grid">
+            <input id="in-vip1" type="number" placeholder="VIP 1">
+            <input id="in-vip2" type="number" placeholder="VIP 2">
+            <input id="in-gen" type="number" placeholder="Gen">
+        </div>
+        <button id="btn-save" style="background:var(--admin-accent); color:white; width:100%; padding:15px; border:none; border-radius:10px; font-weight:bold; cursor:pointer; margin-top:10px;" onclick="saveEvent()">SAVE EVENT</button>
+        <button onclick="closeModal('event-modal')" style="background:none; border:none; color:#888; width:100%; margin-top:15px; cursor:pointer;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://eventbookingapp-env.eba-puhwjraa.us-east-2.elasticbeanstalk.com/api";
+    let currentEditId = null;
+    let allConcerts = []; 
+
+    function toggleAuth(isSignup) {
+        document.getElementById('log-title').innerText = isSignup ? "Create Account" : "Sign In";
+        document.getElementById('login-fields').style.display = isSignup ? 'none' : 'block';
+        document.getElementById('signup-fields').style.display = isSignup ? 'block' : 'none';
+    }
+
+    async function doSignup() {
+        const name = document.getElementById("reg-name").value;
+        const email = document.getElementById("reg-email").value;
+        const password = document.getElementById("reg-pass").value;
+        if (!name || !email || !password) { alert("All fields are required."); return; }
+        try {
+            const res = await fetch(`${API_URL}/signup`, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password })
+            });
+            const data = await res.json();
+            if (data.success) { alert("Registration successful! You can now log in."); toggleAuth(false); } 
+            else { alert(data.message || "Registration failed."); }
+        } catch (e) { alert("Connection error."); }
+    }
+
+    async function doLogin(){
+        const nameInput = document.getElementById("log-user").value;
+        const passInput = document.getElementById("log-pass").value;
+        try {
+            const res = await fetch(`${API_URL}/login`, {
+                method: "POST",
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name: nameInput, password: passInput }) 
+            });
+            const data = await res.json();
+            if(data.success) {
+                localStorage.setItem("username", nameInput);
+                localStorage.setItem("userRole", data.role);
+                const finalUserId = data.userId || data.userid || data.id;
+                if (finalUserId) {
+                    localStorage.setItem("userId", finalUserId); 
+                    alert("Login Successful!");
+                    location.reload(); 
+                }
+            } else { alert(data.message || "Login Failed"); }
+        } catch (e) { console.error(e); }
+    }
+
+    function openModal(id) { 
+        const m = document.getElementById(id);
+        if(m) m.style.display = 'flex'; 
+    }
+    function closeModal(id) { 
+        const m = document.getElementById(id);
+        if(m) m.style.display = 'none'; 
+    }
+
+    function showPage(pageId) {
+        document.getElementById('page-home').style.display = pageId === 'home' ? 'block' : 'none';
+        document.getElementById('page-orders').style.display = pageId === 'orders' ? 'block' : 'none';
+        if (pageId === 'orders') { loadOrders(); }
+    }
+
+    function openAddModal() {
+        currentEditId = null;
+        document.getElementById('modal-title').innerText = "Add New Event";
+        ['in-name', 'in-artist', 'in-img', 'in-venue', 'in-date', 'in-seats', 'in-description'].forEach(id => document.getElementById(id).value = "");
+        openModal('event-modal');
+    }
+
+    function openEditModal(id) {
+        const event = allConcerts.find(c => c.event_id === id);
+        if(!event) return;
+        currentEditId = event.event_id;
+        document.getElementById('modal-title').innerText = "Edit Event";
+        document.getElementById('in-name').value = event.name;
+        document.getElementById('in-artist').value = event.artist;
+        document.getElementById('in-img').value = event.image_url;
+        document.getElementById('in-venue').value = event.venue || "";
+        document.getElementById('in-date').value = event.date ? event.date.substring(0,10) : "";
+        document.getElementById('in-seats').value = event.total_seats || "";
+        document.getElementById('in-description').value = event.description || "";
+        document.getElementById('in-vip1').value = event.vip1_price || "";
+        document.getElementById('in-vip2').value = event.vip2_price || "";
+        document.getElementById('in-gen').value = event.general_price || "";
+        openModal('event-modal');
+    }
+
+    async function saveEvent() {
+        const payload = {
+            name: document.getElementById('in-name').value,
+            artist: document.getElementById('in-artist').value,
+            image_url: document.getElementById('in-img').value,
+            venue: document.getElementById('in-venue').value,
+            date: document.getElementById('in-date').value,
+            total_seats: parseInt(document.getElementById('in-seats').value),
+            description: (document.getElementById('in-description').value),
+            vip1_price: parseFloat(document.getElementById('in-vip1').value) || 0,
+            vip2_price: parseFloat(document.getElementById('in-vip2').value) || 0,
+            general_price: parseFloat(document.getElementById('in-gen').value) || 0
+        };
+        const method = currentEditId ? "PUT" : "POST";
+        const url = currentEditId ? `${API_URL}/concerts/${currentEditId}` : `${API_URL}/concerts`;
+        await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        closeModal('event-modal');
+        loadContent();
+    }
+
+    async function deleteEvent(id) {
+        if (!confirm("Delete?")) return;
+        await fetch(`${API_URL}/concerts/${id}`, { method: 'DELETE' });
+        loadContent();
+    }
+
+    async function loadOrders() {
+        const userId = localStorage.getItem("userId");
+        const container = document.getElementById("orders-list");
+        if (!userId || userId === "undefined") {
+            container.innerHTML = "<p>Please login to view your orders.</p>";
+            return;
+        }
+        try {
+            const res = await fetch(`${API_URL}/orders/${userId}`);
+            if (!res.ok) { container.innerHTML = `<p>Error loading orders.</p>`; return; }
+            const data = await res.json();
+            renderOrders(data);
+        } catch (e) { container.innerHTML = "<p>Unable to load orders.</p>"; }
+    }
+
+    function renderOrders(orders) {
+        const container = document.getElementById("orders-list");
+        if (!orders || orders.length === 0) {
+            container.innerHTML = "<p>No orders found.</p>";
+            return;
+        }
+
+        container.innerHTML = orders.map(order => {
+            const strData = JSON.stringify(order).replace(/"/g, '&quot;');
+            return `
+                <div class="card" onclick="popupOrderDetail(${strData})">
+                    <div class="card-body">
+                        <div class="card-artist">Order ID: #${order.order_id}</div>
+                        <h3 class="card-title">Event: ${order.event_name || 'Concert'}</h3>
+                        <p style="font-size:12px; color:#aaa;">Type: ${order.ticket_type} | Qty: ${order.quantity}</p>
+                        <div style="color:var(--primary); font-weight:bold;">Total: RM ${order.total_price || '--'}</div>
+                        <p style="font-size:10px; color:#666; margin-top:10px;">Click to view receipt & Ticket IDs</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // --- 修改点：在收据中循环显示 Ticket ID ---
+    function popupOrderDetail(order) {
+        const body = document.getElementById("detail-receipt-body");
+        
+        let ticketIds = [];
+        if (order.ticket_id) {
+            ticketIds = Array.isArray(order.ticket_id) 
+                ? order.ticket_id 
+                : order.ticket_id.split(',').map(id => id.trim()).filter(id => id !== "");
+        }
+
+        const ticketsHtml = ticketIds.length > 0 ? ticketIds.map((id, index) => {
+            const tInfo = JSON.stringify({id, event: order.event_name, type: order.ticket_type}).replace(/"/g, '&quot;');
+            return `
+                <div class="real-ticket" onclick="showBigTicket(${tInfo})">
+                    <div class="ticket-cutout cut-left"></div>
+                    <div class="ticket-cutout cut-right"></div>
+                    <div class="ticket-header">
+                        <div style="font-size: 10px; opacity: 0.8; letter-spacing: 1.5px; font-weight: bold;">ADMIT ONE</div>
+                        <div style="font-size: 18px; font-weight: 900; margin-top: 4px; line-height: 1.2;">${order.event_name}</div>
+                    </div>
+                    <div class="ticket-body">
+                        <div style="display: flex; justify-content: space-between;">
+                            <div>
+                                <div style="font-size: 10px; color: #999;">SECTION</div>
+                                <div style="font-weight: bold;">${order.ticket_type.toUpperCase()}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 10px; color: #999;">PRICE</div>
+                                <div style="font-weight: bold;">RM ${(parseFloat(order.total_price)/(parseInt(order.quantity)||1)).toFixed(2)}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ticket-footer">
+                        <div><div style="font-size: 10px; color: #999;">TICKET ID</div><div class="ticket-id-display">${id}</div></div>
+                        <div class="barcode-area"></div>
+                    </div>
+                </div>`;
+        }).join('') : `<div style="text-align:center; padding:30px; color:#666;">No ticket IDs.</div>`;
+
+        body.innerHTML = `
+        <div style="flex-shrink:0; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+            <div class="detail-row" style="border:none; padding: 4px 0;">
+                <span class="detail-label">Status</span>
+                <span class="detail-val" style="color: #2ecc71;">Verified Purchase</span>
+            </div>
+        </div>
+
+        <!-- 只有这里滚动 -->
+        <div class="ticket-container" style="flex: 1; overflow-y: auto;">
+            ${ticketsHtml}
+        </div>
+
+        <!-- 底部固定 -->
+        <div style="flex-shrink:0; margin-top: 10px; background: rgba(229, 9, 20, 0.1); padding: 15px; border-radius: 12px;">
+            <div class="detail-row" style="border: none; padding:0; display:flex; justify-content:space-between; align-items:center;">
+                <span style="color: white; font-weight: bold;">TOTAL PAID</span>
+                <span style="color: var(--primary); font-size: 20px; font-weight: 900;">RM ${order.total_price}</span>
+            </div>
+        </div>
+    `;
+    openModal('order-detail-modal');
+    }
+
+    function showBigTicket(info) {
+    const bigBody = document.getElementById("big-ticket-body");
+    
+    // 使用你提供的 S3 URL
+    const s3PhotoUrl = "https://event-frontend-s3.s3.us-east-2.amazonaws.com/posters/QRcode.png"; 
+
+    bigBody.innerHTML = `
+        <div style="background: var(--primary); color: white; padding: 40px 20px; text-align: center;">
+            <div style="font-size: 11px; letter-spacing: 3px; opacity: 0.8; margin-bottom: 8px;">OFFICIAL DIGITAL TICKET</div>
+            <div style="font-size: 26px; font-weight: 900; line-height: 1.2;">${info.event}</div>
+        </div>
+        
+        <div style="padding: 30px; background: white; color: black;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 25px;">
+                <div>
+                    <div style="font-size: 10px; color: #999; margin-bottom: 4px;">SECTION</div>
+                    <div style="font-size: 18px; font-weight: bold;">${info.type.toUpperCase()}</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 10px; color: #999; margin-bottom: 4px;">ENTRY GATE</div>
+                    <div style="font-size: 18px; font-weight: bold;">GATE A-1</div>
+                </div>
+            </div>
+            
+            <!-- 修复点：只保留 S3 图片展示，移除多余的容器和假 QR -->
+            <div style="text-align: center; padding: 20px 0; border-top: 2px dashed #eee; border-bottom: 2px dashed #eee;">
+                <img src="${s3PhotoUrl}" class="ticket-photo" alt="QR Code" style="width: 200px; height: 200px;">
+                <div style="margin-top: 10px; color: #888; font-size: 11px; letter-spacing: 1px;">SCAN AT ENTRANCE</div>
+            </div>
+
+            <div style="margin-top: 25px; text-align: center;">
+                <div style="font-size: 10px; color: #999; margin-bottom: 5px;">TICKET SERIAL NUMBER</div>
+                <div style="font-family: 'Courier New', monospace; font-size: 20px; font-weight: 900; color: #000; letter-spacing: 2px;">
+                    ${info.id}
+                </div>
+            </div>
+        </div>`;
+    
+    openModal('big-ticket-modal');
+}
+    async function loadContent() {
+        const user = localStorage.getItem("username") || "Guest";
+        const role = (localStorage.getItem("userRole") || "guest").toLowerCase();
+        const isAdmin = (role === 'admin');
+        document.getElementById("user-display").innerText = isAdmin ? `Admin: ${user}` : user;
+        const loginBtn = document.getElementById("login-btn");
+
+        if(user !== "Guest") {
+            document.getElementById("user-nav").style.display = "inline";
+            loginBtn.innerText = "Logout";
+            loginBtn.onclick = () => { localStorage.clear(); location.reload(); };
+            if(isAdmin) document.getElementById("admin-add-fab").style.display = "flex";
+        } else {
+            loginBtn.innerText = "Login";
+            loginBtn.onclick = () => { toggleAuth(false); openModal('login-modal'); };
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/concerts`);
+            allConcerts = await res.json();
+            const list = document.getElementById("concert-list");
+            const track = document.getElementById("carousel-track");
+            list.innerHTML = ""; track.innerHTML = "";
+            allConcerts.forEach((c, i) => {
+                if(i < 3) {
+                    track.innerHTML += `<div class="slide">
+                        <div class="slide-bg" style="background-image:url('${c.image_url}')"></div>
+                        <img class="slide-img" src="${c.image_url}" onclick="window.location.href='detail.html?id=${c.event_id}'">
+                    </div>`;
+                }
+                list.innerHTML += `
+                    <div class="card">
+                        <div class="admin-tool-overlay" style="display: ${isAdmin ? 'flex' : 'none'}">
+                            <button class="btn-tool" style="background:#007bff" onclick="event.stopPropagation(); openEditModal(${c.event_id})">EDIT</button>
+                            <button class="btn-tool" onclick="event.stopPropagation(); deleteEvent(${c.event_id})">DELETE</button>
+                        </div>
+                        <img src="${c.image_url}" onclick="window.location.href='detail.html?id=${c.event_id}'">
+                        <div class="card-body">
+                            <div class="card-artist">${c.artist}</div>
+                            <h3 class="card-title" onclick="window.location.href='detail.html?id=${c.event_id}'">${c.name}</h3>
+                            <div class="card-actions">
+                                <button class="btn-view" onclick="window.location.href='detail.html?id=${c.event_id}'">DETAILS</button>
+                                <button class="btn-book" onclick="window.location.href='detail.html?id=${c.event_id}'">BOOK NOW</button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    loadContent();
+</script>
+</body>
+</html>

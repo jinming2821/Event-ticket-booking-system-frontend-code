@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Triple-T | Event Details</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #E50914;
+            --bg-light: #f8f9fa;
+            --card-white: #ffffff;
+            --text-main: #1a1a1a;
+            --text-muted: #6c757d;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        header {
+            padding: 15px 50px;
+            background: #000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            box-sizing: border-box;
+        }
+        .logo { font-size: 24px; font-weight: 900; color: var(--primary); text-transform: uppercase; cursor: pointer; }
+        .logo span { color: white; }
+
+        /* Hero Poster Section (Slider Style) */
+        .hero-container {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            margin-top: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .hero-blur-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(30px) brightness(0.4);
+            transform: scale(1.1);
+            z-index: 1;
+        }
+
+        .hero-poster {
+            position: relative;
+            z-index: 2;
+            height: 90%;
+            border-radius: 8px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.7);
+        }
+
+        /* Layout Grid */
+        .main-layout {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 280px; /* 缩小了右边栏宽度 */
+            gap: 25px;
+            align-items: start;
+        }
+
+        /* Left Side: Detail & Policy */
+        .details-section {
+            background: var(--card-white);
+            padding: 35px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .event-header h1 { font-size: 2.2rem; margin: 0; font-weight: 900; color: #000; }
+        .event-header p { font-size: 1.1rem; color: var(--primary); font-weight: bold; margin: 8px 0 20px 0; }
+        .venue-tag { color: #666; font-size: 0.9rem; margin-bottom: 5px; }
+
+        h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-left: 4px solid var(--primary);
+            padding-left: 12px;
+            margin: 35px 0 15px 0;
+            color: #000;
+        }
+
+        .policy-list, .terms-list {
+            padding-left: 18px;
+            color: #444;
+            font-size: 0.95rem;
+        }
+        .policy-list li, .terms-list li { margin-bottom: 12px; }
+
+        /* Right Side: Sticky Component (更加精致小巧) */
+        .sticky-sidebar {
+            position: sticky;
+            top: 100px;
+        }
+
+        .booking-card {
+            background: var(--card-white);
+            padding: 20px; /* 减小了内边距 */
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .price-label { color: var(--text-muted); font-size: 0.8rem; margin-bottom: 3px; }
+        .price-value { font-size: 1.6rem; font-weight: 900; color: #000; margin-bottom: 18px; }
+
+        /* Attractive Button */
+        .btn-select-seat {
+            background: linear-gradient(135deg, #ff4b2b, #ff416c);
+            color: white;
+            width: 100%;
+            padding: 14px; /* 缩小按钮尺寸 */
+            border: none;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 15px rgba(255, 75, 43, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-select-seat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 20px rgba(255, 75, 43, 0.4);
+        }
+
+        .ways-to-buy {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            text-align: left;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .ways-to-buy b { color: #000; }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo" onclick="location.href='index.html'">Triple<span>T</span></div>
+</header>
+
+<div class="hero-container">
+    <div class="hero-blur-bg" id="blur-bg"></div>
+    <img src="" alt="Event Poster" class="hero-poster" id="main-poster">
+</div>
+
+<div class="main-layout">
+    <!-- Left -->
+    <div class="details-section">
+        <div class="event-header">
+            <h1 id="title">Loading...</h1>
+            <p id="artist"></p>
+            <div class="venue-tag">📍 <span id="venue"></span></div>
+        </div>
+
+        <h2>Description</h2>
+        <p id="desc" style="white-space: pre-line; color: #444; font-size: 0.95rem;"></p>
+
+        <h2>Important Notes</h2>
+        <ul class="policy-list">
+            <li>Screenshot / image format of e-ticket(s) will NOT be accepted.</li>
+            <li>No admission for children aged 5 years or below into the venue.</li>
+            <li>For <b>Standing Zone</b>: No admission for children aged 12 years or below, pregnant ladies, and wheelchair users.</li>
+            <li>All minors under 16 must be accompanied by a guardian aged 18+.</li>
+            <li>VIP 1 is a standing zone. The system will auto-assign queue numbers. VIP 2 & General are numbered seating with auto-assigned seats.</li>
+        </ul>
+
+        <h2>Terms of Sales</h2>
+        <ul class="terms-list">
+            <li>Tickets are sold on a first-come, first-served basis and subject to availability.</li>
+            <li>No refund or exchange is allowed once your booking is confirmed.</li>
+            <li>In the event of cancellation or postponement, we will notify purchasers via contact details provided. We are not liable for travel or accommodation expenses.</li>
+            <li>Resale of tickets at a higher value is strictly prohibited. We reserve the right to void such tickets.</li>
+        </ul>
+    </div>
+
+    <!-- Right -->
+    <div class="sticky-sidebar">
+        <div class="booking-card">
+            <div class="price-label">Starting from</div>
+            <div class="price-value" id="min-price">RM --</div>
+            
+            <button class="btn-select-seat" onclick="handleBooking()">
+                Select Seat
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+
+            <div class="ways-to-buy">
+                <p><b>ONLINE:</b><br>
+                triple-t.com.my</p>
+                <p><b>HOTLINE:</b><br>
+                012-3456 789<br>
+                <span style="color:#888; font-size:0.75rem;">Mon-Sat (10am-6pm)</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://eventbookingapp-env.eba-puhwjraa.us-east-2.elasticbeanstalk.com/api";
+    const eventId = new URLSearchParams(window.location.search).get("id");
+
+    async function init() {
+        try {
+            const res = await fetch(`${API_URL}/concerts`);
+            const data = await res.json();
+            const event = data.find(e => e.event_id == eventId);
+
+            if (event) {
+                document.getElementById("title").innerText = event.name;
+                document.getElementById("artist").innerText = event.artist;
+                document.getElementById("venue").innerText = event.venue || "Kuala Lumpur Mega Star Arena";
+                document.getElementById("desc").innerText = event.description;
+                
+                const imgUrl = event.image_url;
+                document.getElementById("main-poster").src = imgUrl;
+                document.getElementById("blur-bg").style.backgroundImage = `url('${imgUrl}')`;
+
+                const prices = [event.vip1_price, event.vip2_price, event.general_price].filter(p => p > 0);
+                const minPrice = Math.min(...prices);
+                document.getElementById("min-price").innerText = "RM " + minPrice;
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    function handleBooking() {
+        const userId = localStorage.getItem("userId");
+        if (!userId || userId === "null") {
+            alert("Please login first!");
+            return;
+        }
+        location.href = `booking.html?id=${eventId}`;
+    }
+    init();
+</script>
+</body>
+</html>
